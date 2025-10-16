@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trivia: Llanura Pampeana</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: url('https://upload.wikimedia.org/wikipedia/commons/2/26/Pampas_landscape.jpg') no-repeat center center/cover;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    .game-container {
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 20px;
+      padding: 30px;
+      width: 90%;
+      max-width: 600px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+      animation: fadeIn 1s ease;
+    }
+
+    h1 {
+      color: #00d4ff;
+      font-size: 2em;
+      margin-bottom: 20px;
+    }
+
+    .question {
+      font-size: 1.3em;
+      margin-bottom: 15px;
+    }
+
+    .answers button {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: #00b4d8;
+      color: white;
+      font-size: 1em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .answers button:hover { background: #0096c7; }
+
+    .correct { background-color: #06d6a0 !important; animation: pulse 0.4s; }
+    .incorrect { background-color: #ef476f !important; animation: shake 0.4s; }
+
+    .timer { font-size: 1.2em; margin-bottom: 10px; color: #ffd166; }
+
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .result { font-size: 1.5em; margin-top: 20px; }
+
+    .start-screen, .credits, .settings, .countdown, .curtains { display: none; }
+
+    .btn { background: #00b4d8; color: #fff; border: none; padding: 10px 20px; border-radius: 10px; font-size: 1.1em; margin: 10px; cursor: pointer; }
+
+    .curtains {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: #000;
+      z-index: 1000;
+      transform: scaleY(0);
+      transform-origin: top;
+      transition: transform 0.6s ease;
+    }
+
+    .curtains.show { transform: scaleY(1); }
+
+  </style>
+</head>
+<body>
+  <div class="curtains" id="curtains"></div>
+  <div class="start-screen" id="startScreen">
+    <h1>Trivia: Llanura Pampeana</h1>
+    <button class="btn" onclick="startCountdown()">Jugar</button>
+    <button class="btn" onclick="showCredits()">Créditos</button>
+    <button class="btn" onclick="showSettings()">Configuración</button>
+  </div>
+
+  <div class="credits" id="credits">
+    <h2>Créditos</h2>
+    <p>Felipe Costa, Maximo Rios, Valentin Da Silva, Lautaro Coda, Morena Vera y Umma Toñanes</p>
+    <button class="btn" onclick="backToMenu()">Volver</button>
+  </div>
+
+  <div class="settings" id="settings">
+    <h2>Configuración</h2>
+    <label><input type="checkbox" id="bgMusicToggle" checked> Música de fondo</label><br>
+    <label><input type="checkbox" id="sfxToggle" checked> Sonidos especiales</label><br>
+    <label><input type="checkbox" id="darkModeToggle"> Fondo negro</label><br>
+    <button class="btn" onclick="backToMenu()">Volver</button>
+  </div>
+
+  <div class="countdown" id="countdown">
+    <h1 id="count">3</h1>
+  </div>
+
+  <div class="game-container" id="gameContainer" style="display:none;">
+    <h1>Trivia: Llanura Pampeana</h1>
+    <div class="timer">⏳ Tiempo: <span id="time">15</span>s</div>
+    <div class="question" id="question"></div>
+    <div class="answers" id="answers"></div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <audio id="bgMusic" loop src="https://cdn.pixabay.com/audio/2023/03/15/audio_0d9b5f8db0.mp3"></audio>
+  <audio id="correctSound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_c6a7e2f25b.mp3"></audio>
+  <audio id="wrongSound" src="https://cdn.pixabay.com/audio/2022/03/16/audio_f54e5c5f2f.mp3"></audio>
+
+  <script>
+    const questions = [
+      { q: "¿Qué significa Urbanización?", options: ["El proceso por el cual una zona rural se convierte en ciudad", "Aumento de las áreas rurales", "Reducción de la población urbana", "Construcción de zonas agrícolas"], answer: 0 },
+      { q: "¿Cuál fue la primera gran ciudad en desarrollarse durante el siglo XIX?", options: ["Rosario", "Buenos Aires", "La Plata", "Córdoba"], answer: 1 },
+      { q: "¿Qué factores favorecieron el crecimiento urbano?", options: ["Ferrocarril, inmigración e industrialización", "Aislamiento rural", "Agricultura de subsistencia", "Falta de transporte"], answer: 0 },
+      { q: "¿Qué relación tiene la inmigración con el desarrollo urbano?", options: ["Aportó mano de obra y cultura", "Causó disminución poblacional", "No tuvo relación", "Provocó abandono urbano"], answer: 0 },
+      { q: "¿Qué problemas enfrentan las ciudades actuales?", options: ["Contaminación y desigualdad", "Ninguno", "Exceso de zonas verdes", "Escasez de industrias"], answer: 0 },
+      { q: "¿Qué se entiende por área metropolitana?", options: ["Un conjunto de ciudades conectadas por una principal", "Un campo rodeado de pueblos", "Una sola ciudad aislada", "Un espacio rural disperso"], answer: 0 },
+      { q: "¿Por qué Buenos Aires es una gran ciudad?", options: ["Por su economía, industria y población", "Por su tamaño geográfico", "Por su historia colonial", "Porque no tiene contaminación"], answer: 0 },
+      { q: "¿Qué es la expansión urbana?", options: ["El crecimiento de la ciudad hacia zonas rurales", "La reducción del territorio urbano", "La construcción de puertos", "La creación de nuevas provincias"], answer: 0 },
+      { q: "¿Qué papel tiene la industria en el desarrollo urbano?", options: ["Genera empleo y atrae población", "Causa abandono urbano", "No tiene impacto", "Reduce el transporte"], answer: 0 },
+      { q: "¿Qué consecuencia trae la contaminación urbana?", options: ["Daña la salud y el ambiente", "Mejora el turismo", "Reduce el crecimiento", "Aumenta la calidad del aire"], answer: 0 }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 15;
+    const questionEl = document.getElementById('question');
+    const answersEl = document.getElementById('answers');
+    const resultEl = document.getElementById('result');
+    const timeEl = document.getElementById('time');
+    const bgMusic = document.getElementById('bgMusic');
+    const correctSound = document.getElementById('correctSound');
+    const wrongSound = document.getElementById('wrongSound');
+
+    function startCountdown() {
+      document.getElementById('startScreen').style.display = 'none';
+      const countdown = document.getElementById('countdown');
+      countdown.style.display = 'block';
+      let count = 3;
+      const interval = setInterval(() => {
+        document.getElementById('count').textContent = count > 0 ? count : '¡YA!';
+        if (count < 0) {
+          clearInterval(interval);
+          countdown.style.display = 'none';
+          document.getElementById('gameContainer').style.display = 'block';
+          startGame();
+        }
+        count--;
+      }, 1000);
+    }
+
+    function showCredits() {
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('credits').style.display = 'block';
+    }
+
+    function showSettings() {
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('settings').style.display = 'block';
+    }
+
+    function backToMenu() {
+      document.getElementById('credits').style.display = 'none';
+      document.getElementById('settings').style.display = 'none';
+      document.getElementById('startScreen').style.display = 'block';
+    }
+
+    document.getElementById('bgMusicToggle').addEventListener('change', e => {
+      if (e.target.checked) bgMusic.play(); else bgMusic.pause();
+    });
+
+    document.getElementById('sfxToggle').addEventListener('change', e => {
+      correctSound.muted = !e.target.checked;
+      wrongSound.muted = !e.target.checked;
+    });
+
+    document.getElementById('darkModeToggle').addEventListener('change', e => {
+      document.body.style.background = e.target.checked ? '#000' : "url('https://upload.wikimedia.org/wikipedia/commons/2/26/Pampas_landscape.jpg') no-repeat center center/cover";
+    });
+
+    function startGame() {
+      bgMusic.play();
+      score = 0;
+      timeLeft = 15;
+      resultEl.textContent = '';
+      questions.sort(() => Math.random() - 0.5);
+      currentQuestion = 0;
+      showQuestion();
+    }
+
+    function showQuestion() {
+      if (currentQuestion >= questions.length) return endGame();
+      const q = questions[currentQuestion];
+      questionEl.textContent = q.q;
+      answersEl.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.textContent = opt;
+        btn.onclick = () => selectAnswer(i, btn);
+        answersEl.appendChild(btn);
+      });
+      resetTimer();
+    }
+
+    function resetTimer() {
+      clearInterval(timer);
+      timeLeft = 15;
+      timeEl.textContent = timeLeft;
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          nextQuestion();
+        }
+      }, 1000);
+    }
+
+    function selectAnswer(index, btn) {
+      clearInterval(timer);
+      const q = questions[currentQuestion];
+      const buttons = document.querySelectorAll('.answers button');
+      if (index === q.answer) {
+        btn.classList.add('correct');
+        score++;
+        correctSound.play();
+      } else {
+        btn.classList.add('incorrect');
+        wrongSound.play();
+        buttons[q.answer].classList.add('correct');
+      }
+      buttons.forEach(b => b.disabled = true);
+      const curtains = document.getElementById('curtains');
+      setTimeout(() => {
+        curtains.classList.add('show');
+        setTimeout(() => {
+          curtains.classList.remove('show');
+          nextQuestion();
+        }, 1000);
+      }, 1500);
+    }
+
+    function nextQuestion() {
+      currentQuestion++;
+      showQuestion();
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      questionEl.textContent = '';
+      answersEl.innerHTML = '';
+      const pct = (score / questions.length) * 100;
+      let msg = pct === 100 ? '🌟 ¡Excelente!' : pct >= 70 ? '👏 Muy bien!' : pct >= 40 ? '😐 Podés mejorar.' : '💭 Repasá un poco más!';
+      resultEl.innerHTML = `<p>Puntaje: ${score}/${questions.length}</p><p>${msg}</p>`;
+    }
+  </script>
+</body>
+</html>
